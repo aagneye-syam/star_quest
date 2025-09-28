@@ -23,7 +23,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    console.error('🔴 GLOBAL ERROR CAUGHT:', error.message);
+    console.error('ErrorBoundary caught an error:', error.message, errorInfo);
+    
+    // Log specific error types for debugging
+    if (error.message.includes('toUpperCase')) {
+      console.error('🔍 toUpperCase error - likely missing property on object');
+    }
+    if (error.message.includes('Cannot read property')) {
+      console.error('🔍 Property access error - object might be undefined');
+    }
   }
 
   render() {

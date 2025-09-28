@@ -28,12 +28,14 @@ interface OpenStreetMapViewProps {
     status: 'available' | 'completed' | 'locked';
     type?: 'star' | 'game' | 'fixed';
   }>;
+  onStarClick?: (star: any) => void;
 }
 
 export const OpenStreetMapView: React.FC<OpenStreetMapViewProps> = ({
   onLocationChange,
   showStars = false,
   stars = [],
+  onStarClick,
 }) => {
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +69,13 @@ export const OpenStreetMapView: React.FC<OpenStreetMapViewProps> = ({
   const handleStartChallenge = (starData: any) => {
     console.log('🎯 Starting challenge for star:', starData.starId);
     
+r    // If onStarClick callback is provided, use it instead of showing modal directly
+    if (onStarClick) {
+      onStarClick(starData);
+      return;
+    }
+    
+    // Fallback to old behavior if no callback provided
     const starQuestion = getRandomStarQuestion();
     if (starQuestion) {
       setCurrentStarQuestion(starQuestion);
@@ -395,16 +404,24 @@ export const OpenStreetMapView: React.FC<OpenStreetMapViewProps> = ({
           break;
         case 'starClick':
           console.log('⭐ Star clicked:', data.starId, data.star);
-          Alert.alert(
-            `${data.star.name}`,
-            `Status: ${data.star.status.toUpperCase()}\n\nWould you like to start a challenge for this star?`,
-            [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Start Challenge', onPress: () => {
-                handleStartChallenge(data);
-              }},
-            ]
-          );
+          
+          // If onStarClick callback is provided, use it instead of showing alert
+          if (onStarClick) {
+            console.log('🔄 Using onStarClick callback for star:', data.star.name);
+            onStarClick(data);
+          } else {
+            // Fallback to old behavior
+            Alert.alert(
+              `${data.star.name}`,
+              `Status: ${data.star.status.toUpperCase()}\n\nWould you like to start a challenge for this star?`,
+              [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Start Challenge', onPress: () => {
+                  handleStartChallenge(data);
+                }},
+              ]
+            );
+          }
           break;
         case 'mapClick':
           console.log('🗺️ Map clicked at coordinates:', {

@@ -17,8 +17,8 @@ if (typeof global.process === 'undefined') {
   global.process = process;
 }
 
-// Load WalletConnect compatibility immediately to prevent subscription errors
-import '@walletconnect/react-native-compat';
+// Load WalletConnect compatibility - disabled for mock mode to avoid import warnings
+// import '@walletconnect/react-native-compat';
 
 // Lazy load remaining polyfills
 const loadRemainingPolyfills = () => {

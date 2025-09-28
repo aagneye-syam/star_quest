@@ -2,7 +2,6 @@ import React, { createContext, useContext, useReducer, ReactNode, useEffect, use
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, User, Star, Challenge, Quest, LeaderboardEntry, GameContextType } from '../types';
 import apiService from '../services/api';
-import websocketService from '../services/websocket';
 
 // Mock data
 const mockUser: User = {

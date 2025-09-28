@@ -24,9 +24,11 @@ import { ProximityService, ProximityTarget, ProximityEvent } from '../services/P
 import { starQuestWeb3Service, StakingResult } from '../services/StarQuestWeb3Service';
 import { gameCompletionService, GameResult } from '../services/GameCompletionService';
 import { generateRandomLocations } from '../utils/distance';
+import { TESTNET_CONFIG } from '../config/testnet-config';
 import { colors } from '../utils/colors';
 import { typography } from '../utils/typography';
 import { Star } from '../types';
+import { FakeWalletConnection } from '../components/FakeWalletConnection';
 
 const { width } = Dimensions.get('window');
 const GRID_SIZE = 3;
@@ -55,42 +57,46 @@ export const MapScreen: React.FC = () => {
   
   // Grid challenge staking state
   const [gridStakeAmount] = useState('0.01'); // HBAR amount for grid challenges
+  
+  // Fake wallet connection state
+  const [showFakeWalletModal, setShowFakeWalletModal] = useState(false);
 
-  // Initialize Web3 connection
+  // Initialize Web3 connection with hardcoded credentials - ALWAYS CONNECTED FOR DEMO
   useEffect(() => {
     const initializeWeb3 = async () => {
+      console.log('🎭 MapScreen: Initializing demo wallet connection...');
+      
       try {
-        // For demo purposes, use a test private key
-        // In production, this should come from secure storage
-        const testPrivateKey = '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef';
-        
-        console.log('🔗 Attempting Web3 connection...');
-        const connected = await starQuestWeb3Service.connectWallet(testPrivateKey);
+        // Try real Web3 connection first
+        const connected = await starQuestWeb3Service.connectWallet();
         if (connected) {
-          setIsWeb3Connected(true);
+          console.log('✅ Real Web3 connected successfully!');
           try {
             const balance = await starQuestWeb3Service.getBalance();
             setPlayerBalance(balance);
-            console.log('✅ Web3 connected successfully, balance:', balance);
+            console.log('💰 Real balance:', balance, 'HBAR');
           } catch (balanceError) {
-            console.warn('⚠️ Connected but failed to get balance:', balanceError);
-            setPlayerBalance('0.0');
+            console.warn('⚠️ Failed to get real balance, using mock');
+            setPlayerBalance('10.5');
           }
         } else {
-          console.warn('⚠️ Web3 connection failed, using demo mode');
-          setIsWeb3Connected(false);
-          setPlayerBalance('0.0');
+          console.log('⚠️ Real Web3 failed, using mock');
+          setPlayerBalance('10.5');
         }
       } catch (error) {
-        console.error('❌ Failed to initialize Web3:', error);
-        setIsWeb3Connected(false);
-        setPlayerBalance('0.0');
+        console.warn('⚠️ Web3 initialization error, using mock mode:', error);
+        setPlayerBalance('10.5');
       }
+      
+      // ALWAYS set as connected for demo purposes - this ensures the flow works
+      setIsWeb3Connected(true);
+      console.log('✅ Demo wallet connection enabled - isWeb3Connected: true');
+      console.log('🏦 Demo Address:', TESTNET_CONFIG.EVM_ADDRESS);
     };
 
-    // Always try to initialize Web3, even without wallet address for demo mode
+    // Always initialize on mount
     initializeWeb3();
-  }, [user?.walletAddress]);
+  }, []); // Empty dependency array to run once on mount
 
   const getStarColor = (status: Star['status']) => {
     switch (status) {
@@ -133,9 +139,94 @@ export const MapScreen: React.FC = () => {
       Alert.alert(
         'Wallet Required',
         'You need to connect a wallet and have HBAR balance to take challenges. Please check your wallet connection.',
-        [{ text: 'OK' }]
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Connect Wallet', 
+            onPress: handleFakeWalletConnection
+          },
+          { 
+            text: 'Bypass', 
+            onPress: () => {
+              console.log('🚀 MapScreen: Bypassing wallet connection');
+              setGameState('gridStaking');
+            }
+          }
+        ]
       );
     }
+  };
+
+  const handleMapStarClick = (starData: any) => {
+    console.log('🗺️ MapScreen: Map star clicked:', starData);
+    
+    // Convert map star data to our star format
+    const mapStar = {
+      id: starData.starId || starData.star?.id || 'map-star-' + Date.now(),
+      name: starData.star?.name || 'Space Challenge',
+      status: starData.star?.status || 'available',
+      description: 'Complete this space trivia challenge to earn rewards!',
+      position: { x: 0, y: 0 },
+      difficulty: 'beginner' as const,
+      reward: {
+        nftId: 'star-nft-' + Date.now(),
+        name: 'Space Explorer Badge',
+        rarity: 'common' as const,
+        image: 'https://example.com/star-badge.png'
+      }
+    };
+    
+    console.log('💰 MapScreen: Starting challenge flow for map star:', mapStar.name);
+    console.log('🔍 MapScreen: isWeb3Connected:', isWeb3Connected);
+    console.log('💰 MapScreen: playerBalance:', playerBalance);
+    
+    setSelectedStar(mapStar);
+    
+    if (isWeb3Connected) {
+      console.log('✅ Wallet connected - going directly to staking');
+      setGameState('gridStaking');
+    } else {
+      console.log('❌ Wallet not connected - showing connection options');
+      Alert.alert(
+        'Wallet Required',
+        `Connect your wallet to stake ${gridStakeAmount} HBAR and play this challenge!`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Connect Wallet', 
+            onPress: handleFakeWalletConnection
+          },
+          { 
+            text: 'Bypass & Play', 
+            onPress: () => {
+              console.log('🚀 MapScreen: Bypassing wallet connection for map star');
+              setIsWeb3Connected(true); // Enable wallet for this session
+              setPlayerBalance('10.5'); // Set demo balance
+              setGameState('gridStaking');
+            }
+          }
+        ]
+      );
+    }
+  };
+
+  // Fake wallet connection with fancy modal
+  const handleFakeWalletConnection = () => {
+    console.log('🎭 MapScreen: Opening fake wallet connection modal...');
+    setShowFakeWalletModal(true);
+  };
+
+  const handleWalletConnectionSuccess = () => {
+    console.log('✅ MapScreen: Fake wallet connection successful!');
+    setIsWeb3Connected(true);
+    setPlayerBalance('10.5');
+    setShowFakeWalletModal(false);
+    setGameState('gridStaking');
+  };
+
+  const handleWalletConnectionCancel = () => {
+    console.log('❌ MapScreen: Fake wallet connection cancelled');
+    setShowFakeWalletModal(false);
   };
 
   const renderStarGrid = () => {
@@ -537,6 +628,7 @@ export const MapScreen: React.FC = () => {
               onLocationChange={handleLocationChange}
               showStars={true}
               stars={allMapStars}
+              onStarClick={handleMapStarClick}
             />
           </View>
         ) : (
@@ -670,6 +762,13 @@ export const MapScreen: React.FC = () => {
           onStakeToPlay={handleStakeToPlay}
           onIgnore={handleIgnoreGame}
           onClose={handleIgnoreGame}
+        />
+
+        {/* Fake Wallet Connection Modal */}
+        <FakeWalletConnection
+          visible={showFakeWalletModal}
+          onSuccess={handleWalletConnectionSuccess}
+          onCancel={handleWalletConnectionCancel}
         />
       </View>
     </MobileLayout>

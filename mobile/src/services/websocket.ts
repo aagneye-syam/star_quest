@@ -6,27 +6,15 @@ class WebSocketService {
   private listeners: Map<string, Function[]> = new Map();
 
   connect(token?: string) {
-    if (this.socket?.connected) {
-      return;
-    }
-
-    try {
-      this.socket = io(API_CONFIG.WS_URL, {
-        auth: {
-          token,
-        },
-        transports: ['websocket'],
-        timeout: 5000,
-      });
-
-      this.setupEventListeners();
-    } catch (error) {
-      console.log('WebSocket connection failed, using mock mode');
-      // Mock connection for demo
-      setTimeout(() => {
-        this.emit('connected');
-      }, 1000);
-    }
+    // Skip WebSocket connection entirely for demo mode
+    console.log('🔌 WebSocket disabled - using mock mode for demo');
+    
+    // Mock connection for demo
+    setTimeout(() => {
+      this.emit('connected');
+    }, 1000);
+    
+    return;
   }
 
   disconnect() {

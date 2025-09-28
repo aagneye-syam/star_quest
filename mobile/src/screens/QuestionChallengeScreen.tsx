@@ -79,6 +79,21 @@ export const QuestionChallengeScreen: React.FC<QuestionChallengeScreenProps> = (
   onChallengeComplete,
   onBackToMap,
 }) => {
+  // Safety check for required props
+  if (!star) {
+    console.error('🔴 QuestionChallengeScreen: star prop is missing');
+    return (
+      <MobileLayout>
+        <View style={styles.loadingContainer}>
+          <Text style={styles.loadingText}>Error: Challenge data missing</Text>
+        </View>
+      </MobileLayout>
+    );
+  }
+
+  if (!stakeAmount) {
+    console.warn('⚠️ QuestionChallengeScreen: stakeAmount prop is missing, using default');
+  }
   const [currentQuestion, setCurrentQuestion] = useState<typeof CHALLENGE_QUESTIONS[0] | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string>('');
   const [showHint, setShowHint] = useState(false);
@@ -135,7 +150,7 @@ export const QuestionChallengeScreen: React.FC<QuestionChallengeScreenProps> = (
     if (isCorrect) {
       Alert.alert(
         'Correct! 🎉',
-        `Excellent! You've earned your reward and completed ${star.name}.\n\nStake: ${stakeAmount}\nReward: ${parseFloat(stakeAmount.replace(' HBAR', '')) * 2} HBAR`,
+        `Excellent! You've earned your reward and completed ${star.name}.\n\nStake: ${stakeAmount || '0.01 HBAR'}\nReward: ${parseFloat((stakeAmount || '0.01 HBAR').replace(' HBAR', '')) * 2} HBAR`,
         [
           { 
             text: 'Collect Reward', 
@@ -146,7 +161,7 @@ export const QuestionChallengeScreen: React.FC<QuestionChallengeScreenProps> = (
     } else {
       Alert.alert(
         'Incorrect ❌',
-        `Sorry, the correct answer was "${currentQuestion.correctAnswer}". You lose your stake of ${stakeAmount}.`,
+        `Sorry, the correct answer was "${currentQuestion.correctAnswer}". You lose your stake of ${stakeAmount || '0.01 HBAR'}.`,
         [
           { text: 'Try Another Star', onPress: () => onChallengeComplete(false) }
         ]
@@ -192,7 +207,7 @@ export const QuestionChallengeScreen: React.FC<QuestionChallengeScreenProps> = (
             <View>
               <Text style={styles.starName}>{star.name}</Text>
               <Text style={styles.difficulty}>
-                {star.difficulty.toUpperCase()} • Staked: {stakeAmount}
+                {(star.difficulty || 'BEGINNER').toUpperCase()} • Staked: {stakeAmount || '0.01 HBAR'}
               </Text>
             </View>
           </View>
@@ -287,12 +302,12 @@ export const QuestionChallengeScreen: React.FC<QuestionChallengeScreenProps> = (
         <NeoCard style={styles.stakesInfo}>
           <View style={styles.stakesRow}>
             <Text style={styles.stakesLabel}>Your Stake:</Text>
-            <Text style={styles.stakesValue}>{stakeAmount}</Text>
+            <Text style={styles.stakesValue}>{stakeAmount || '0.01 HBAR'}</Text>
           </View>
           <View style={styles.stakesRow}>
             <Text style={styles.stakesLabel}>Potential Reward:</Text>
             <Text style={[styles.stakesValue, { color: colors.success }]}>
-              {parseFloat(stakeAmount.replace(' HBAR', '')) * 2} HBAR
+              {parseFloat((stakeAmount || '0.01 HBAR').replace(' HBAR', '')) * 2} HBAR
             </Text>
           </View>
         </NeoCard>
